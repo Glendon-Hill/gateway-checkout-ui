@@ -1,17 +1,20 @@
-import type { Metadata } from "next";
+import React from "react";
 
 import "../styles/global.css";
 
-export const metadata: Metadata = {
-  title: "PlayMe — Think fast. Play together. Win the room.",
-  description: "Family-friendly live quiz tournaments.",
+export const metadata = {
+  title: "Gateway Checkout",
+  description: "Role-Based Access Management Control Canvas",
 };
+
 export default function RootLayout({
   children,
-}: Readonly<{ children: React.ReactNode }>) {
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="en">
-      <body className="font-sans antialiased">{children}</body>
+      <body>{children}</body>
     </html>
   );
 }

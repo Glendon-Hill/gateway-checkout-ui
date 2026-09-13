@@ -1,164 +1,134 @@
 "use client";
-import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
 
-import Link from "next/link";
-import Image from "next/image";
-import { siteConfig } from "@/config/site";
+import React, { useState } from "react";
 
-export function AuthForm({ mode }: { mode: "login" | "signup" }) {
-  const router = useRouter();
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  async function submit(e: FormEvent<HTMLFormElement>) {
+export default function LoginPage() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    setError("");
-    try {
-      const form = new FormData(e.currentTarget);
-      const payload = Object.fromEntries(form.entries());
-      const r = await fetch(
-        mode === "login" ? "http://localhost:8000/api/app/auth/login" : "http://localhost:8000/api/app/auth/signup",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        },
-      );
-      const data = await r.json();
-      if (!r.ok) {
-        setError(data.message ?? "Something went wrong.");
-        return;
-      }
-      router.push("/play");
-      router.refresh();
-    } catch {
-      setError("Unable to connect. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }
+    // Handle admin authentication logic here
+    console.log({ email, password, rememberMe });
+  };
+
   return (
-    <main className="grid min-h-screen bg-play-paper lg:grid-cols-2">
-      <section className="relative hidden overflow-hidden bg-[#111] p-10 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="absolute -right-24 top-20 h-80 w-80 rounded-full bg-play-red/80 blur-3xl" />
-        <div className="absolute bottom-0 left-0 h-72 w-72 rounded-full bg-play-cyan/60 blur-3xl" />
-        <Link href="/" className="relative z-10">
-          <Image
-            src={siteConfig.logo}
-            alt="PlayMe"
-            width={150}
-            height={70}
-            className="brightness-0 invert"
-          />
-        </Link>
-        <div className="relative z-10 max-w-xl">
-          <span className="rounded-full border border-play-green bg-play-green/10 px-4 py-2 text-xs font-black tracking-[.18em] text-play-green">
-            PLAYME LIVE
-          </span>
-          <h2 className="mt-6 text-6xl font-black leading-[.85] tracking-tight">
-            Your next
-            <br />
-            <span className="text-play-cyan">win</span> starts here.
-          </h2>
-          <p className="mt-6 max-w-md text-white/55">
-            Join family-friendly quiz tournaments, climb the leaderboard and
-            make game night unforgettable.
-          </p>
-        </div>
-        <p className="relative z-10 text-xs font-bold text-white/35">
-          THINK FAST · PLAY TOGETHER · WIN THE ROOM
-        </p>
-      </section>
-      <section className="flex items-center justify-center px-5 py-10">
-        <div className="w-full max-w-md">
-          <Link
-            href="/"
-            className="mb-10 inline-flex text-sm font-bold lg:hidden"
-          >
-            ← Back to PlayMe
-          </Link>
-          <span className="text-xs font-black tracking-[.2em] text-play-red">
-            {mode === "login" ? "WELCOME BACK" : "JOIN PLAYME"}
-          </span>
-          <h1 className="mt-4 text-5xl font-black leading-[.9] tracking-tight">
-            {mode === "login" ? "Ready to play?" : "Create your account."}
-          </h1>
-          <p className="mt-5 text-black/55">
-            {mode === "login"
-              ? "Sign in and get back into the competition."
-              : "Create your PlayMe account and start competing."}
-          </p>
-          <form onSubmit={submit} className="mt-8 space-y-5">
-            {mode === "signup" && (
-              <label className="block text-sm font-black">
-                Name
-                <input
-                  name="name"
-                  required
-                  autoComplete="name"
-                  className="mt-2 w-full rounded-2xl border-2 border-black bg-white px-4 py-3.5 outline-none focus:border-play-red"
-                />
-              </label>
-            )}
-            <label className="block text-sm font-black">
-              Email
-              <input
-                name="email"
-                type="email"
-                required
-                autoComplete="email"
-                className="mt-2 w-full rounded-2xl border-2 border-black bg-white px-4 py-3.5 outline-none focus:border-play-cyan"
-              />
-            </label>
-            <label className="block text-sm font-black">
-              Password
-              <input
-                name="password"
-                type="password"
-                minLength={8}
-                required
-                autoComplete={
-                  mode === "login" ? "current-password" : "new-password"
-                }
-                className="mt-2 w-full rounded-2xl border-2 border-black bg-white px-4 py-3.5 outline-none focus:border-play-green"
-              />
-            </label>
-            {error && (
-              <div className="rounded-2xl border-2 border-play-red bg-play-red/10 px-4 py-3 text-sm font-bold text-play-red">
-                {error}
-              </div>
-            )}
-            <button
-              disabled={loading}
-              className="w-full rounded-2xl bg-play-red px-5 py-4 font-black text-white shadow-[5px_5px_0_#111] disabled:opacity-60"
-            >
-              {loading
-                ? "Please wait..."
-                : mode === "login"
-                  ? "Log in"
-                  : "Create account"}
-            </button>
-          </form>
-          <div className="mt-7 text-center text-sm text-black/55">
-            {mode === "login" ? (
-              <>
-                New to PlayMe?{" "}
-                <Link className="font-black text-play-red" href="/signup">
-                  Create an account
-                </Link>
-              </>
-            ) : (
-              <>
-                Already have an account?{" "}
-                <Link className="font-black text-play-red" href="/login">
-                  Log in
-                </Link>
-              </>
-            )}
+    <div className="flex min-h-screen items-center justify-center bg-linear-to-br from-[#FDFBF7] to-[#F5EBE1] p-4 text-[#3E2723]">
+      {/* Login Card Container */}
+      <div className="flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[#E8D8C8] bg-white shadow-xl">
+        {/* Top Branding / Header Area */}
+        <div className="relative overflow-hidden bg-[#4E342E] p-8 text-center">
+          <div className="pointer-events-none absolute inset-0 bg-black/5"></div>
+
+          <div className="relative z-10">
+            {/* Elysium Logo Placeholder */}
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#D7CCC8] text-2xl font-bold tracking-wider text-[#4E342E] shadow-inner font-serif">
+              E
+            </div>
+            <h1 className="text-2xl font-semibold tracking-wide text-[#FDFBF7]">
+              ELYSIUM
+            </h1>
+            <p className="mt-1 text-xs uppercase tracking-widest text-[#D7CCC8]">
+              Admin Portal
+            </p>
           </div>
         </div>
-      </section>
-    </main>
+
+        {/* Form Area */}
+        <form
+          onSubmit={handleSubmit}
+          className="flex-1 space-y-6 bg-[#FDFBF7]/40 p-8"
+        >
+          {/* Welcome Message */}
+          <div className="mb-2 text-center">
+            <h2 className="text-lg font-medium text-[#4E342E]">Welcome Back</h2>
+            <p className="text-sm text-[#8D6E63]">
+              Please enter your administrative credentials
+            </p>
+          </div>
+
+          {/* Email Input Field Group */}
+          <div className="space-y-1.5">
+            <label
+              htmlFor="email"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#5D4037]"
+            >
+              Email Address
+            </label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="admin@elysium.com"
+              className="w-full rounded-lg border border-[#D7CCC8] bg-[#FDFBF7] px-4 py-3 text-sm text-[#3E2723] placeholder-[#A1887F] transition-all duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#6D4C41]"
+            />
+          </div>
+
+          {/* Password Input Field Group */}
+          <div className="space-y-1.5">
+            <div className="flex justify-between items-center">
+              <label
+                htmlFor="password"
+                className="block text-xs font-semibold uppercase tracking-wider text-[#5D4037]"
+              >
+                Password
+              </label>
+              <a
+                href="#"
+                className="text-xs text-[#8D6E63] transition-colors duration-150 hover:text-[#4E342E] hover:underline"
+              >
+                Forgot password?
+              </a>
+            </div>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full rounded-lg border border-[#D7CCC8] bg-[#FDFBF7] px-4 py-3 text-sm text-[#3E2723] placeholder-[#A1887F] transition-all duration-200 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#6D4C41]"
+            />
+          </div>
+
+          {/* Remember Me Checkbox */}
+          <div className="flex items-center">
+            <input
+              type="checkbox"
+              id="remember-me"
+              name="remember-me"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              className="h-4 w-4 cursor-pointer rounded border-[#D7CCC8] bg-[#FDFBF7] text-[#4E342E] focus:ring-[#6D4C41]"
+            />
+            <label
+              htmlFor="remember-me"
+              className="ml-2 block cursor-pointer select-none text-sm text-[#5D4037]"
+            >
+              Keep me authenticated
+            </label>
+          </div>
+
+          {/* Submit Action Button */}
+          <button
+            type="submit"
+            className="w-full rounded-lg bg-[#5D4037] p-3 text-sm font-medium uppercase tracking-wide text-[#FDFBF7] shadow-md transition-all duration-150 hover:bg-[#4E342E] hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#8D6E63] focus:ring-offset-2"
+          >
+            Sign In to Dashboard
+          </button>
+        </form>
+
+        {/* Footer Branding */}
+        <div className="border-t border-[#E8D8C8] bg-[#F5EBE1] px-8 py-4 text-center text-xs text-[#A1887F]">
+          Protected Environment &copy; {new Date().getFullYear()} Elysium Inc.
+          All rights reserved.
+        </div>
+      </div>
+    </div>
   );
 }

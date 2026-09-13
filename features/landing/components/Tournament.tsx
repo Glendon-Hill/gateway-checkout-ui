@@ -4,6 +4,7 @@ const steps = [
   ["03", "Score", "Earn points for every correct answer."],
   ["04", "Win", "Finish at the top of the leaderboard."],
 ];
+
 export function Tournament() {
   return (
     <section

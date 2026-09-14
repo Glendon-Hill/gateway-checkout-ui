@@ -22,23 +22,25 @@ export default function CheckoutResult({
   return (
     <div className="mx-auto max-w-130 text-center">
       <div
-        className={`mx-auto flex h-20 w-20 items-center justify-center rounded-full ${
+        className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full ${
           success ? "bg-emerald-50" : "bg-red-50"
         }`}
       >
         {success ? <CheckIcon /> : <CloseIcon />}
       </div>
 
-      <h1 className="mt-6 text-2xl font-semibold text-gray-900">
+      <h1 className="mt-4 text-xl font-semibold text-gray-900">
         {success ? "Payment successful" : "Payment failed"}
       </h1>
 
-      <p className="mt-3 text-sm leading-6 text-gray-500">{message}</p>
+      <p className="mt-2 text-sm leading-6 text-gray-500">{message}</p>
 
-      <div className="mt-6 rounded-lg bg-gray-50 p-4">
-        <p className="text-xs text-gray-400">Transaction reference</p>
+      <div className="mt-4 rounded-lg bg-gray-50 p-3">
+        <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">
+          Transaction reference
+        </p>
 
-        <p className="mt-1 break-all font-mono text-sm text-gray-700">
+        <p className="mt-0.5 break-all font-mono text-xm text-gray-700">
           {reference}
         </p>
       </div>
@@ -46,7 +48,7 @@ export default function CheckoutResult({
       {redirectUrl && (
         <button
           onClick={handleContinue}
-          className={`mt-7 w-full rounded-lg px-4 py-4 text-sm font-semibold text-white ${
+          className={`mt-5 flex h-11 w-full items-center justify-center rounded-lg px-4 text-base font-semibold text-white transition ${
             success
               ? "bg-[#70c58c] hover:bg-[#5dbb7c]"
               : "bg-gray-900 hover:bg-gray-800"
@@ -62,7 +64,7 @@ export default function CheckoutResult({
 function CheckIcon() {
   return (
     <svg
-      className="h-10 w-10 text-emerald-600"
+      className="h-6 w-6 text-emerald-600"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -76,7 +78,7 @@ function CheckIcon() {
 function CloseIcon() {
   return (
     <svg
-      className="h-10 w-10 text-red-600"
+      className="h-6 w-6 text-red-600"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

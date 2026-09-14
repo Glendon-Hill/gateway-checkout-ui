@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
 import {
   getCheckout,
   getPaymentStatus,
   initiatePayment,
 } from "@/lib/checkout/api";
-
 import { CheckoutSession, CheckoutStatus } from "@/lib/checkout/types";
 import CheckoutForm from "./CheckoutForm";
 import CheckoutHeader from "./CheckoutHeader";
@@ -22,11 +20,8 @@ const ENV = process.env.NEXT_PUBLIC_CHECKOUT_ENV ?? "development";
 
 export default function Checkout({ reference }: Props) {
   const [checkout, setCheckout] = useState<CheckoutSession | null>(null);
-
   const [status, setStatus] = useState<CheckoutStatus>("IDLE");
-
   const [phoneNumber, setPhoneNumber] = useState("");
-
   const [message, setMessage] = useState("");
 
   /*
@@ -36,13 +31,10 @@ export default function Checkout({ reference }: Props) {
     async function loadCheckout() {
       try {
         const data = await getCheckout(reference);
-
         setCheckout(data);
-
         if (data.status === "SUCCESS") {
           setStatus("SUCCESS");
         }
-
         if (data.status === "FAILED") {
           setStatus("FAILED");
         }
@@ -52,7 +44,6 @@ export default function Checkout({ reference }: Props) {
         setMessage("Unable to load this checkout session.");
       }
     }
-
     loadCheckout();
   }, [reference]);
 
@@ -67,18 +58,14 @@ export default function Checkout({ reference }: Props) {
     const interval = setInterval(async () => {
       try {
         const result = await getPaymentStatus(reference);
-
         setMessage(result.message ?? "");
 
         if (result.status === "SUCCESS") {
           setStatus("SUCCESS");
-
           clearInterval(interval);
         }
-
         if (result.status === "FAILED") {
           setStatus("FAILED");
-
           clearInterval(interval);
         }
       } catch (error) {
@@ -95,7 +82,6 @@ export default function Checkout({ reference }: Props) {
   ) {
     setStatus("PROCESSING");
     setMessage("");
-
     setPhoneNumber(phone);
 
     try {
@@ -135,7 +121,6 @@ export default function Checkout({ reference }: Props) {
           setMessage(simulated.message);
           setStatus(simulated.status);
         }
-
         return;
       }
 
@@ -143,7 +128,6 @@ export default function Checkout({ reference }: Props) {
        * Production
        */
       setMessage(response.message);
-
       if (response.status === "SUCCESS") {
         setStatus("SUCCESS");
       } else if (response.status === "FAILED") {
@@ -153,11 +137,9 @@ export default function Checkout({ reference }: Props) {
       }
     } catch (error) {
       console.error(error);
-
       setMessage(
         error instanceof Error ? error.message : "Unable to process payment.",
       );
-
       setStatus("FAILED");
     }
   }
@@ -165,7 +147,7 @@ export default function Checkout({ reference }: Props) {
   if (!checkout) {
     return (
       <CheckoutShell>
-        <div className="py-20 text-center">
+        <div className="flex h-full flex-col items-center justify-center py-12 text-center">
           <Spinner />
           <p className="mt-4 text-sm text-gray-500">Loading checkout...</p>
         </div>
@@ -176,8 +158,12 @@ export default function Checkout({ reference }: Props) {
   return (
     <CheckoutShell>
       <CheckoutHeader checkout={checkout} />
-
-      <div className="px-6 py-12 sm:px-10 sm:py-16">
+      {/* 
+      Mobile Padding Adjustment: 
+      Changed heavy padding to 'px-4 py-6 sm:px-10'. This prevents the form 
+      from getting squished horizontally on thin viewports (like iPhone SE).
+    */}
+      <div className="flex flex-1 flex-col justify-center px-4 py-6 sm:px-10">
         {status === "IDLE" && (
           <CheckoutForm
             amount={checkout.amount}
@@ -189,13 +175,11 @@ export default function Checkout({ reference }: Props) {
         )}
 
         {status === "PROCESSING" && (
-          <div className="py-20 text-center">
+          <div className="py-12 text-center">
             <Spinner />
-
             <h2 className="mt-5 text-lg font-semibold text-gray-800">
               Processing payment
             </h2>
-
             <p className="mt-2 text-sm text-gray-500">Please wait...</p>
           </div>
         )}
@@ -220,14 +204,25 @@ export default function Checkout({ reference }: Props) {
   );
 }
 
+// Inside your main checkout layout file (where CheckoutShell lives)
+
 function CheckoutShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#343a3d] px-4 py-8 sm:px-6 sm:py-16">
-      <div className="mx-auto w-full max-w-240 overflow-hidden rounded-lg bg-white shadow-2xl">
+    // 1. Mobile Fix: Changed absolute padding 'py-8' to 'sm:py-8' so the card can sit edge-to-edge on small phones if needed.
+    // Full viewport centering ensures it stays perfectly balanced.
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#343a3d] px-0 sm:px-4 sm:py-8">
+      {/* 
+        2. Responsiveness Sizing Rules:
+        - 'w-full sm:max-w-140': Sets edge-to-edge on mobile, perfectly constrained on larger screens.
+        - 'h-screen sm:h-auto sm:min-h-[450px]': Seamlessly expands to a full-screen app view on phones, but defaults to a neat centered card overlay on desktops.
+        - 'rounded-none sm:rounded-lg': Removes corners on mobile to maximize native interface space.
+      */}
+      <div className="flex h-screen w-full flex-col overflow-hidden bg-white shadow-2xl transition-all duration-300 rounded-none sm:h-auto sm:min-h-[450px] sm:max-w-140 sm:rounded-lg">
         {children}
       </div>
 
-      <div className="mt-6 text-center text-sm text-gray-300">
+      {/* 3. Safe Area Footer: Hidden on mobile views where real estate is tight, displays nicely on desktop. */}
+      <div className="hidden mt-6 text-center text-sm text-gray-300 sm:block">
         🔒 Secured by <strong className="text-white">YourVAS</strong>
       </div>
     </div>

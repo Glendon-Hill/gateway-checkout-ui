@@ -40,17 +40,19 @@ export default function CheckoutPending({
 function Spinner() {
   return (
     <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+      {/* Soft Beige Background Ring Track */}
       <circle
         cx="12"
         cy="12"
         r="9"
-        stroke="currentColor"
+        stroke="#e6dccb" 
         strokeWidth="3"
-        opacity="0.3"
+        opacity="0.6"
       />
+      {/* Rich Coffee Brown Active Spinner Edge */}
       <path
         d="M21 12a9 9 0 0 0-9-9"
-        stroke="currentColor"
+        stroke="#4a3728" 
         strokeWidth="3"
         strokeLinecap="round"
       />

@@ -152,3 +152,310 @@ src/
         └── checkout/
             └── [...path]/
                 └── route.ts
+
+
+                Manchester City FC Color Codes
+Manchester City FC colors are sky blue, blue, gold, dark gold, and red. The Manchester City FC team colors in Hex, RGB, and CMYK can be found below. Manchester City FC is a team from Manchester, United Kingdom. The biggest rival of Manchester City FC is Liverpool FC.
+
+Manchester City Primary Crest Color Estimates
+The primary colors of Manchester City FC can be found in the table below.
+
+manchester city fc colors
+
+Sky Blue
+PANTONE: PMS 292 C
+Hex Color: #6CABDD;
+rgb: (108, 171, 221)
+CMYK: (55, 16, 0, 0)
+ Buy Matching Paint
+Blue
+PANTONE: PMS 281 C
+Hex Color: #1C2C5B;
+rgb: (28, 44, 91)
+CMYK: (100, 90, 33, 29)
+ Buy Matching Paint
+Gold
+PANTONE: PMS 135 C
+Hex HTML Color: #FFC659;
+rgb: (255, 198, 89)
+CMYK: (0, 21, 76, 0)
+ Buy Matching Paint
+Dark Gold
+PANTONE: PMS 7555 C
+Hex Color: #D4A12A;
+rgb: (212, 161, 42)
+CMYK: (0, 28, 98, 11)
+ Buy Matching Paint
+Red
+PANTONE: PMS 485 C
+Hex Color: #EC3325;
+rgb: (236, 51, 37)
+CMYK: (0, 78, 84, 7)
+ Buy Matching Paint
+Contents [show]
+
+Manchester City FC Pantone Color Codes
+Manchester City FC Premier League team Pantone colors are PMS 292 C for sky blue, PMS 281 C for blue, PMS 135 C for gold, PMS 7555 C for dark gold, and PMS 485 C for red.
+
+The sky blue Pantone color of Manchester City FC can be found below.
+
+PMS 292 C
+
+The blue Pantone color of Manchester City FC can be found below.
+
+PMS 281 C
+
+The gold Pantone color of Manchester City FC can be found below.
+
+PMS 135 C
+
+The dark gold Pantone color of Manchester City FC can be found below.
+
+PMS 7555 C
+
+The red Pantone color of Manchester City FC can be found below.
+
+PMS 485 C
+
+Pantone Color Names for Manchester City FC	Pantone Color Code for Manchester City FC
+Sky Blue	PMS 292 C
+Blue	PMS 281 C
+Gold	PMS 135 C
+Dark Gold	PMS 7555 C
+Red	PMS 485 C
+Manchester City FC Color Codes HEX
+Manchester City FC colors HEX codes are #6CABDD for sky blue, #1C2C5B for blue, #FFC659 for gold, #D4A12A for dark gold, and #EC3325 for red.
+
+The sky blue HEX color code for the Manchester City FC soccer team can be found below.
+
+#6CABDD
+
+The blue HEX colour code for Manchester City FC can be found below.
+
+#1C2C5B
+
+The gold HEX colour code for Manchester City FC can be found below.
+
+#FFC659
+
+The dark gold HEX colour code for Manchester City FC can be found below.
+
+#D4A12A
+
+The red HEX colour code for Manchester City FC can be found below.
+
+#EC3325
+
+HEX Color Names for Manchester City FC	HEX Color Code for Manchester City FC
+Sky Blue	#6CABDD
+Blue	#1C2C5B
+Gold	#FFC659
+Dark Gold	#D4A12A
+Red	#EC3325
+Manchester City FC Color Codes RGB
+Manchester City FC colors RGB codes are (108, 171, 221) for sky blue, (28, 44, 91) for blue, (255, 198, 89) for gold, (212, 161, 42) for dark gold, and (236, 51, 37) for red colour.
+
+The sky blue RGB color code for Manchester City FC can be found below.
+
+(108, 171, 221)
+
+The blue RGB colour code for Manchester City FC can be found below.
+
+(28, 44, 91)
+
+The gold RGB colour code for Manchester City FC can be found below.
+
+(255, 198, 89)
+
+The dark gold RGB colour code for Manchester City FC can be found below.
+
+(212, 161, 42)
+
+The red RGB colour code for Manchester City FC can be found below.
+
+(236, 51, 37)
+
+RGB Color Names for Manchester City FC	RGB Color Code for Manchester City FC
+Sky Blue	(108, 171, 221)
+Blue	(28, 44, 91)
+Gold	(255, 198, 89)
+Dark Gold	(212, 161, 42)
+Red	(236, 51, 37)
+Manchester City FC Color Codes CMYK
+Manchester City FC colors CMYK codes are (55, 16, 0, 0) for sky blue, (100, 90, 33, 29) for blue, (0, 21, 76, 0) for gold, (0, 28, 98, 11) for dark gold, and (0, 78, 84, 7) for red color.
+
+The sky blue CMYK color code for Manchester City FC can be found below.
+
+
+
+
+
+
+
+"use client";
+
+import { useEffect, useState } from "react";
+import { CheckoutStatus, CheckoutSession } from "@/lib/checkout/types"; // 1. Added CheckoutSession import
+
+import CheckoutForm from "./CheckoutForm";
+import CheckoutHeader from "./CheckoutHeader";
+import CheckoutPending from "./CheckoutPending";
+import CheckoutResult from "./CheckoutResult";
+import { getCheckout } from "@/lib/checkout/api";
+
+interface Props {
+  accessCode: string;
+}
+
+const ENV = process.env.NEXT_PUBLIC_CHECKOUT_ENV ?? "development";
+
+export default function Checkout({ accessCode }: Props) {
+  // 2. Changed type from 'unknown' to 'CheckoutSession'
+  const [checkout, setCheckout] = useState<CheckoutSession | null>(null);
+  const [status, setStatus] = useState<CheckoutStatus>("IDLE");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [message, setMessage] = useState("");
+
+  /*
+   * Load checkout session
+   */
+  useEffect(() => {
+    async function loadCheckout() {
+      try {
+        const data = await getCheckout(accessCode);
+        setCheckout(data);
+      } catch (error) {
+        console.error(error);
+        setStatus("FAILED");
+        setMessage("Unable to load this checkout session.");
+      }
+    }
+    loadCheckout();
+  }, [accessCode]);
+
+  async function handleCheckout(
+    phone: string,
+    simulationResult: "success" | "failure",
+  ) {
+    setStatus("PROCESSING");
+    setMessage("");
+    setPhoneNumber(phone);
+
+      if (ENV !== "production") {
+        const simulatedResponse = await fetch(
+          `/api/checkout/${accessCode}/pay`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              phoneNumber: phone,
+              simulationResult,
+            }),
+          },
+        );
+
+        const simulated = await simulatedResponse.json();
+
+        if (simulated.status === "PENDING") {
+          setMessage(simulated.message);
+          setStatus("PENDING");
+        } else {
+          setMessage(simulated.message);
+          setStatus(simulated.status);
+        }
+        return;
+      }
+  }
+
+  if (!checkout) {
+    return (
+      <CheckoutShell>
+        <div className="flex h-full flex-col items-center justify-center py-12 text-center">
+          <Spinner />
+          <p className="mt-4 text-sm text-gray-500">Loading checkout...</p>
+        </div>
+      </CheckoutShell>
+    );
+  }
+
+  return (
+    <CheckoutShell>
+      {/* 3. Pass down the fully typed checkout down to header */}
+      <CheckoutHeader checkout={checkout} />
+      
+      <div className="flex flex-1 flex-col justify-center bg-[#fbf8f3] px-4 py-6 sm:px-10">
+        {status === "IDLE" && (
+          <CheckoutForm
+            amount={checkout.amount}
+            currency={checkout.currency}
+            environment={ENV}
+            loading={false}
+            onSubmit={handleCheckout}
+          />
+        )}
+
+        {status === "PROCESSING" && (
+          <div className="py-12 text-center">
+            <Spinner />
+            <h2 className="mt-5 text-lg font-semibold text-gray-800">
+              Processing payment
+            </h2>
+            <p className="mt-2 text-sm text-gray-500">Please wait...</p>
+          </div>
+        )}
+
+        {status === "PENDING" && <CheckoutPending phoneNumber={phoneNumber} />}
+
+        {(status === "SUCCESS" || status === "FAILED") && (
+          <CheckoutResult
+            success={status === "SUCCESS"}
+            message={
+              message ||
+              (status === "SUCCESS"
+                ? "Transaction completed successfully."
+                : "Transaction failed.")
+            }
+            accessCode={accessCode}
+            redirectUrl={checkout.redirectUrl}
+          />
+        )}
+      </div>
+    </CheckoutShell>
+  );
+}
+
+function CheckoutShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#231f1e] px-0 sm:px-4 sm:py-8">
+      <div className="flex h-screen w-full flex-col overflow-hidden bg-white shadow-2xl transition-all duration-300 rounded-none sm:h-auto sm:min-h-112.5 sm:max-w-140 sm:rounded-xl">
+        {children}
+      </div>
+      <div className="hidden mt-6 text-center text-sm text-amber-100/60 sm:block">
+        🔒 Secured by <strong className="text-amber-50">YourVAS</strong>
+      </div>
+    </div>
+  );
+}
+
+function Spinner() {
+  return (
+    <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+      <circle
+        cx="12"
+        cy="12"
+        r="9"
+        stroke="#e6dccb"
+        strokeWidth="3"
+        opacity="0.6"
+      />
+      <path
+        d="M21 12a9 9 0 0 0-9-9"
+        stroke="#4a3728"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}

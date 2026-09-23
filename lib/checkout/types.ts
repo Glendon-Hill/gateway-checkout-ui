@@ -7,25 +7,15 @@ export type CheckoutStatus =
   | "SUCCESS"
   | "FAILED";
 
-export interface Merchant {
-  name: string;
-  logoUrl?: string;
-}
-
 export interface CheckoutSession {
-  reference: string;
+  accessCode: string;
   amount: number;
   currency: string;
-
-  merchant: Merchant;
-
-  status: "PENDING" | "SUCCESS" | "FAILED";
-
-  customer?: {
-    phoneNumber?: string;
-  };
-
-  redirectUrl?: string;
+  merchantName: string; // Adjusted to match JSON
+  reference: string;
+  status: string;
+  type: string;
+  logoUrl?: string; 
 }
 
 export interface InitiatePaymentRequest {

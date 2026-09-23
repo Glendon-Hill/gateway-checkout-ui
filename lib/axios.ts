@@ -13,11 +13,10 @@ import { useRouter } from "next/router";
  * --------------------------------------------------------------------------
  */
 
-const API_URL = process.env.PUBLIC_API_URL;
-
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 if (!API_URL) {
-  console.warn("PUBLIC_API_URL is not configured.");
+  console.warn("NEXT_PUBLIC_API_URL is not configured.");
 }
 
 /**
@@ -292,7 +291,7 @@ axiosInstance.interceptors.response.use(
        * Redirect the browser to the login page.
        */
       if (typeof window !== "undefined") {
-        useRouter().push("/login")
+        useRouter().push("/login");
       }
 
       return Promise.reject(refreshError);

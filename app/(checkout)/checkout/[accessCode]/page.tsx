@@ -2,12 +2,12 @@ import Checkout from "@/components/checkout/Checkout";
 
 interface CheckoutPageProps {
   params: Promise<{
-    reference: string;
+    accessCode: string;
   }>;
 }
 
 export default async function CheckoutPage({ params }: CheckoutPageProps) {
-  const { reference } = await params;
+  const { accessCode } = await params;
 
-  return <Checkout reference={reference} />;
+  return <Checkout accessCode={accessCode} />;
 }

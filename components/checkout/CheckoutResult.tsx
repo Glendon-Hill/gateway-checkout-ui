@@ -3,20 +3,18 @@
 interface Props {
   success: boolean;
   message: string;
-  reference: string;
-  redirectUrl?: string;
+  accessCode: string;
 }
 
 export default function CheckoutResult({
   success,
   message,
-  reference,
-  redirectUrl,
+  accessCode,
 }: Props) {
   function handleContinue() {
-    if (redirectUrl) {
-      window.location.assign(redirectUrl);
-    }
+    // if (redirectUrl) {
+    //   window.location.assign(redirectUrl);
+    // }
   }
 
   return (
@@ -41,16 +39,16 @@ export default function CheckoutResult({
         </p>
 
         <p className="mt-0.5 break-all font-mono text-xm text-gray-700">
-          {reference}
+          {accessCode}
         </p>
       </div>
 
-      {redirectUrl && (
+      {accessCode && (
         <button
           onClick={handleContinue}
           className={`mt-5 flex h-11 w-full items-center justify-center rounded-lg px-4 text-base font-semibold text-white transition ${
             success
-              ? "bg-[#70c58c] hover:bg-[#5dbb7c]"
+              ? "bg-[#4a3728] hover:bg-[#38291e]"
               : "bg-gray-900 hover:bg-gray-800"
           }`}
         >

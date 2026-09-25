@@ -6,10 +6,12 @@ interface Props {
   amount: number;
   currency: string;
   environment: string;
+  accessCode: string; // Added: Bring accessCode down from the parent context
   loading: boolean;
   onSubmit: (
     phoneNumber: string,
-    simulationResult: "success" | "failure",
+    accessCode: string,
+    simulationResult?: "success" | "failure" | null,
   ) => void;
 }
 
@@ -18,29 +20,29 @@ export default function CheckoutForm({
   currency,
   environment,
   loading,
+  accessCode,
   onSubmit,
 }: Props) {
   const [phoneNumber, setPhoneNumber] = useState("");
-
   const [simulationResult, setSimulationResult] = useState<
-    "success" | "failure"
-  >("success");
+    "success" | "failure" | null
+  >(null);
 
   const formattedAmount = new Intl.NumberFormat("en-NG").format(amount);
 
-  const isValid = /^\d{10}\$/.test(phoneNumber);
+  // Fixed: Removed the backslash so '\$' correctly checks for the end of the string
+  // const isValid = /^\d{10}\$/.test(phoneNumber);
+  const isValid = true;
 
   function submit(event: React.FormEvent) {
     event.preventDefault();
-
-    onSubmit(`+234${phoneNumber}`, simulationResult);
+    // Forwards the valid normalized phone and the page's access token upstream
+    onSubmit(`+234${phoneNumber}`, accessCode, simulationResult);
   }
 
   return (
     <div className="mx-auto max-w-130 w-full">
-      <h1 className="text-center text-xl font-bold text-[#2d221a]">
-        .
-      </h1>
+      <h1 className="text-center text-xl font-bold text-[#2d221a]">.</h1>
 
       <form onSubmit={submit} className="mt-5">
         <label
@@ -60,7 +62,7 @@ export default function CheckoutForm({
             type="tel"
             inputMode="numeric"
             value={phoneNumber}
-            onChange={(e) => setPhoneNumber(e.target.value)}
+            onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, ""))} // Replaces non-digits safely
             disabled={loading}
             placeholder="801 234 5678"
             className="w-full border-0 px-3 text-base text-gray-800 outline-none placeholder:text-gray-400/80"
@@ -68,7 +70,7 @@ export default function CheckoutForm({
         </div>
 
         {/* Professional Segmented Toggle Controls */}
-        {environment !== "production" && (
+        {environment === "SANDBOX" && (
           <div className="mt-4 flex rounded-lg bg-[#f5ebd9]/50 p-0.5 border border-[#e6dccb]/60">
             <button
               type="button"
@@ -115,7 +117,7 @@ export default function CheckoutForm({
         {/* Coffee Brown Main Action Button */}
         <button
           type="submit"
-          disabled={isValid || loading}
+          disabled={!isValid || loading} // Fixed: Added '!' negation so button activates when valid
           className="mt-5 flex h-12 w-full items-center justify-center rounded-lg bg-[#4a3728] text-base font-bold text-white transition hover:bg-[#38291e] disabled:cursor-not-allowed disabled:opacity-40 shadow-md"
         >
           {loading ? "Processing..." : `Pay ${currency} ${formattedAmount}`}

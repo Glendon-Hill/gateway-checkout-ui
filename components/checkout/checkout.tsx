@@ -2,45 +2,130 @@
 
 import { useEffect, useState } from "react";
 
-import { CheckoutSession, CheckoutStatus } from "@/lib/checkout/types";
-
 import CheckoutShell from "./CheckoutShell";
 import CheckoutForm from "./CheckoutForm";
 import CheckoutHeader from "./CheckoutHeader";
 import CheckoutPending from "./CheckoutPending";
 import CheckoutResult from "./CheckoutResult";
 
-import { getCheckout } from "@/lib/checkout/api";
-
-const ENV = process.env.NEXT_PUBLIC_CHECKOUT_ENV ?? "development";
+import {
+  InitiatePaymentRequest,
+  Payment,
+  PaymentStatus,
+} from "@/types/paymentTypes";
+import {
+  getPayment,
+  getPaymentStatus,
+  initiatePayment,
+} from "@/api/checkoutApi";
 
 export default function Checkout({ accessCode }: { accessCode: string }) {
+  const [payment, setPayment] = useState<Payment | null>(null);
 
-  const [checkout, setCheckout] = useState<CheckoutSession | null>(null);
-  const [status, setStatus] = useState<CheckoutStatus>("IDLE");
+  // 1. Core State Machine Tracker
+  const [status, setStatus] = useState<PaymentStatus>("IDLE");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   /*
-   * Load checkout session
+   * Load checkout session details
    */
   useEffect(() => {
-    async function loadCheckout() {
+    async function loadPayment() {
       try {
-        const data = await getCheckout(accessCode);
-        setCheckout(data);
-      } catch (error) {
-        console.error(error);
+        const data = await getPayment(accessCode);
+        setPayment(data);
+      } catch {
         setStatus("FAILED");
         setMessage("Unable to load this checkout session.");
       }
     }
-    loadCheckout();
+    loadPayment();
   }, [accessCode]);
 
+  /*
+   * 2. Live Polling Routine for Async/Pending Status Checkers
+   */
+  useEffect(() => {
+    if (status !== "PROCESSING") return;
 
-  if (!checkout) {
+    // Sets up a clean background check to ask the server if the user approved the push yet
+    const pollInterval = setInterval(async () => {
+      try {
+        const data = await getPaymentStatus(accessCode);
+        const currentStatus = data.status; // e.g., "SUCCESS", "FAILED", "PROCESSING"
+
+        if (currentStatus === "SUCCESSFUL") {
+          setStatus("SUCCESS");
+          setMessage("Transaction completed successfully.");
+          clearInterval(pollInterval);
+        } else if (currentStatus === "FAILED") {
+          setStatus("FAILED");
+          setMessage("Transaction declined or timed out.");
+          clearInterval(pollInterval);
+        }
+      } catch (pollError) {
+        // Fail silently during background checks to keep UI running smoothly
+        console.error("Status check failed", pollError);
+      }
+    }, 4000); // Polls safely every 4 seconds
+
+    return () => clearInterval(pollInterval); // Clean teardown on unmount
+  }, [status, accessCode]);
+
+  /*
+   * 3. Send Payment Request
+   */
+  async function handlePaymentSubmit(
+    formattedPhone: string,
+    code: string,
+    simulationResult?: "success" | "failure" | null,
+  ) {
+    if (!payment) return;
+
+    setIsSubmitting(true);
+    setStatus("PENDING");
+    setPhoneNumber(formattedPhone);
+
+    try {
+      // Build clean conditional payload
+      const payload: InitiatePaymentRequest = {
+        accessCode: code,
+        amount: payment.amount,
+        phoneNumber: formattedPhone,
+      };
+
+      // Completely omits the parameter from the request payload if LIVE
+      if (payment.environment === "SANDBOX" && simulationResult) {
+        payload.simulatedResult = simulationResult;
+      }
+
+      const data = await initiatePayment(payload);
+
+      setMessage(data.message);
+
+      // Handle the 3 terminal states cleanly
+      if (data.status === "SUCCESS") {
+        setStatus("SUCCESS");
+      } else if (data.status === "FAILED") {
+        setStatus("FAILED");
+      } else if (data.status === "PENDING") {
+        setStatus("PENDING");
+      } else {
+        setStatus("PROCESSING");
+      }
+    } catch {
+      setStatus("FAILED");
+      // Axios native error extraction handles status ranges automatically
+      const errorMsg = "An error occurred during checkout";
+      setMessage(errorMsg);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  if (!payment) {
     return (
       <CheckoutShell>
         <div className="flex h-full flex-col items-center justify-center py-12 text-center">
@@ -53,19 +138,22 @@ export default function Checkout({ accessCode }: { accessCode: string }) {
 
   return (
     <CheckoutShell>
-      <CheckoutHeader checkout={checkout} />
-      {/* Mobile Padding Adjustment */}
+      <CheckoutHeader payment={payment} />
+
       <div className="flex flex-1 flex-col justify-center bg-[#fbf8f3] px-4 py-6 sm:px-10">
+        {/* STATE 1: IDLE - Render entry input form */}
         {status === "IDLE" && (
           <CheckoutForm
-            amount={checkout.amount}
-            currency={checkout.currency}
-            environment={ENV}
+            amount={payment.amount}
+            currency={payment.currency}
+            environment={payment.environment}
+            accessCode={payment.accessCode}
             loading={isSubmitting}
-            onSubmit={console.log}
+            onSubmit={handlePaymentSubmit}
           />
         )}
 
+        {/* STATE 2: PROCESSING - Show loading overlay spinner */}
         {status === "PROCESSING" && (
           <div className="py-12 text-center">
             <Spinner />
@@ -76,17 +164,14 @@ export default function Checkout({ accessCode }: { accessCode: string }) {
           </div>
         )}
 
+        {/* STATE 3: PENDING - Prompt user to interact with USSD overlay */}
         {status === "PENDING" && <CheckoutPending phoneNumber={phoneNumber} />}
 
+        {/* STATE 4 & 5: SUCCESS / FAILED - Show definitive end screen receipt */}
         {(status === "SUCCESS" || status === "FAILED") && (
           <CheckoutResult
             success={status === "SUCCESS"}
-            message={
-              message ||
-              (status === "SUCCESS"
-                ? "Transaction completed successfully."
-                : "Transaction failed.")
-            }
+            message={message}
             accessCode={accessCode}
           />
         )}
@@ -98,7 +183,6 @@ export default function Checkout({ accessCode }: { accessCode: string }) {
 function Spinner() {
   return (
     <svg className="h-8 w-8 animate-spin" viewBox="0 0 24 24" fill="none">
-      {/* Soft Beige Background Ring Track */}
       <circle
         cx="12"
         cy="12"
@@ -107,7 +191,6 @@ function Spinner() {
         strokeWidth="3"
         opacity="0.6"
       />
-      {/* Rich Coffee Brown Active Spinner Edge */}
       <path
         d="M21 12a9 9 0 0 0-9-9"
         stroke="#4a3728"

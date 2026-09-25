@@ -24,7 +24,6 @@ if (!API_URL) {
  */
 const axiosInstance: AxiosInstance = axios.create({
   baseURL: API_URL,
-  timeout: 10_000,
 
   headers: {
     "Content-Type": "application/json",
@@ -41,7 +40,6 @@ const axiosInstance: AxiosInstance = axios.create({
  */
 const refreshClient = axios.create({
   baseURL: API_URL,
-  timeout: 10_000,
 
   headers: {
     "Content-Type": "application/json",

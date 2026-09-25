@@ -10,8 +10,11 @@ export default function CheckoutShell({
         {children}
       </div>
       <div className="hidden mt-6 text-center text-sm text-amber-100/60 sm:block">
-        🔒 Secured by <strong className="text-amber-50">YourVAS</strong>
+        🔒 Secured by <strong className="text-amber-50">Gateway</strong>
       </div>
     </div>
   );
 }
+
+
+// change backgroud picture.

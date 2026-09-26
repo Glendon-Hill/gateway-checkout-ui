@@ -1,17 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
+
 import CheckoutShell from "./CheckoutShell";
 import CheckoutForm from "./CheckoutForm";
 import CheckoutHeader from "./CheckoutHeader";
 import CheckoutPending from "./CheckoutPending";
 import CheckoutResult from "./CheckoutResult";
 import Spinner from "../spinner/Spinner";
+
 import {
   InitiatePaymentRequest,
   Payment,
   PaymentStatus,
 } from "@/types/paymentTypes";
+
 import {
   getPayment,
   getPaymentStatus,
@@ -29,26 +32,19 @@ export default function Checkout({ accessCode }: { accessCode: string }) {
    * Load checkout session details
    */
   useEffect(() => {
-    let isMounted = true;
     async function loadPayment() {
       try {
         const data = await getPayment(accessCode);
-        if (isMounted) {
-          setPayment(data);
-          setStatus(data.status);
-        }
+
+        setPayment(data);
+        setStatus(data.status);
       } catch {
-        if (isMounted) {
-          setStatus("FAILED");
-          setMessage("Unable to load this checkout session.");
-          alert("Cannot load session");
-        }
+        setStatus("FAILED");
+        setMessage("Unable to load this checkout session.");
+        alert("Cannot load session");
       }
     }
     loadPayment();
-    return () => {
-      isMounted = false;
-    };
   }, [accessCode]);
 
   /*

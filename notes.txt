@@ -508,21 +508,390 @@ export default function RedirectButton() {
 
 
 
-import { NextResponse, NextRequest } from 'next/server'
-import { authenticate } from 'auth-provider'
- 
-export function proxy(request: NextRequest) {
-  const isAuthenticated = authenticate(request)
- 
-  // If the user is authenticated, continue as normal
-  if (isAuthenticated) {
-    return NextResponse.next()
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Should we also auto-strip a leading 0 just in case users copy-paste or type a standard 11-digit local number 
+(e.g., turning 08031234567 automatically into 8031234567), 
+or are you satisfied with this strict length cap?
+
+/*
+ * Live Server-Sent Events (SSE) Listener Routine with Auto-Reconnection
+ */
+useEffect(() => {
+  const shouldStream = status === "PROCESSING" || status === "PENDING";
+  if (!shouldStream) return;
+
+  let eventSource: EventSource | null = null;
+  let reconnectTimeout: NodeJS.Timeout;
+
+  function connectToStream() {
+    eventSource = new EventSource(`http://localhost:8080/api/checkout/stream/${accessCode}`);
+
+    // Listen for the payment status changes broadcasted from Redis -> Spring Boot -> Client
+    eventSource.addEventListener("PAYMENT_UPDATE", (event) => {
+      try {
+        const data = JSON.parse(event.data); // Expects { status, message }
+        
+        setStatus(data.status);
+        setMessage(data.message);
+
+        // Close stream cleanly on final states
+        if (data.status === "SUCCESS" || data.status === "FAILED") {
+          eventSource?.close();
+        }
+      } catch (error) {
+        console.error("Failed to parse SSE payload", error);
+      }
+    });
+
+    // Handle unexpected connection drops (e.g., lock screen, tunnel timeouts)
+    eventSource.onerror = () => {
+      console.warn("SSE stream disconnected. Attempting to reconnect automatically...");
+      eventSource?.close();
+      
+      // Retry connection every 3 seconds until a final state is caught or page unmounts
+      reconnectTimeout = setTimeout(() => {
+        connectToStream();
+      }, 3000);
+    };
   }
- 
-  // Redirect to login page if not authenticated
-  return NextResponse.redirect(new URL('/login', request.url))
+
+  connectToStream();
+
+  // Cleanup completely on unmount
+  return () => {
+    if (eventSource) eventSource.close();
+    if (reconnectTimeout) clearTimeout(reconnectTimeout);
+  };
+}, [status, accessCode]);
+
+
+package com.example.checkout.controller;
+
+import com.example.checkout.dto.PaymentUpdateMessage;
+import com.example.checkout.config.RedisPubSubConfig;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import java.io.IOException;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+@RestController
+@RequestMapping("/api/checkout")
+@CrossOrigin(origins = "*")
+public class CheckoutSseController {
+
+    private final Map<String, SseEmitter> emitters = new ConcurrentHashMap<>();
+    private final StringRedisTemplate redisTemplate;
+    private final ObjectMapper objectMapper;
+
+    public CheckoutSseController(StringRedisTemplate redisTemplate, ObjectMapper objectMapper) {
+        this.redisTemplate = redisTemplate;
+        this.objectMapper = objectMapper;
+    }
+
+    @GetMapping(value = "/stream/{accessCode}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter streamPaymentStatus(@PathVariable String accessCode) {
+        SseEmitter emitter = new SseEmitter(300_000L); 
+        emitters.put(accessCode, emitter);
+
+        try {
+            emitter.send(SseEmitter.event().name("INIT").data("Connected. Awaiting updates..."));
+        } catch (IOException e) {
+            emitters.remove(accessCode);
+        }
+
+        emitter.onCompletion(() -> emitters.remove(accessCode));
+        emitter.onTimeout(() -> emitters.remove(accessCode));
+        emitter.onError((ex) -> emitters.remove(accessCode));
+
+        return emitter;
+    }
+
+    /**
+     * PHASE 1: Broadcast out to Redis Cluster (Called by the incoming Webhook API)
+     */
+    public void broadcastStatusUpdate(String accessCode, String status, String message) {
+        try {
+            PaymentUpdateMessage updatePayload = new PaymentUpdateMessage(accessCode, status, message);
+            String jsonPayload = objectMapper.writeValueAsString(updatePayload);
+            
+            // Ship it out to the distributed cluster
+            redisTemplate.convertAndSend(RedisPubSubConfig.PAYMENT_UPDATES_CHANNEL, jsonPayload);
+        } catch (Exception e) {
+            System.err.println("Error publishing payload to Redis Pub/Sub: " + e.getMessage());
+        }
+    }
+
+    /**
+     * PHASE 2: Local consumption (Called by the local Redis Listener)
+     */
+    public void pushLocalUpdate(String accessCode, String status, String message) {
+        SseEmitter emitter = emitters.get(accessCode);
+        if (emitter == null) {
+            return; // The browser client connected to this transaction is on another node. Ignore!
+        }
+
+        try {
+            Map<String, String> payload = Map.of("status", status, "message", message);
+            emitter.send(SseEmitter.event().name("PAYMENT_UPDATE").data(payload, MediaType.APPLICATION_JSON));
+
+            if ("SUCCESS".equals(status) || "FAILED".equals(status)) {
+                emitter.complete();
+            }
+        } catch (IOException e) {
+            emitter.completeWithError(e);
+            emitters.remove(accessCode);
+        }
+    }
 }
- 
-export const config = {
-  matcher: '/dashboard/:path*',
+
+
+package com.example.checkout.messaging;
+
+import com.example.checkout.controller.CheckoutSseController;
+import com.example.checkout.dto.PaymentUpdateMessage;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.data.redis.connection.Message;
+import org.springframework.data.redis.connection.MessageListener;
+import org.springframework.stereotype.Component;
+
+@Component
+public class RedisPaymentUpdateListener implements MessageListener {
+
+    private final CheckoutSseController sseController;
+    private final ObjectMapper objectMapper;
+
+    public RedisPaymentUpdateListener(CheckoutSseController sseController, ObjectMapper objectMapper) {
+        this.sseController = sseController;
+        this.objectMapper = objectMapper;
+    }
+
+    @Override
+    public void onMessage(Message message, byte[] pattern) {
+        // Satisfies interface signature, but we leverage the cleaner adapter method below
+    }
+
+    /**
+     * Triggered by MessageListenerAdapter when a message hits our channel topic
+     */
+    public void receiveMessage(String jsonMessage) {
+        try {
+            // Deserialise the raw JSON string back into our DTO object
+            PaymentUpdateMessage update = objectMapper.readValue(jsonMessage, PaymentUpdateMessage.class);
+            
+            // Forward the payload directly to the SSE controller's emission engine
+            sseController.pushLocalUpdate(update.getAccessCode(), update.getStatus(), update.getMessage());
+            
+        } catch (Exception e) {
+            System.err.println("Failed to parse incoming Redis Pub/Sub update message: " + e.getMessage());
+        }
+    }
 }
+
+
+
+package com.example.checkout.config;
+
+import com.example.checkout.messaging.RedisPaymentUpdateListener;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.listener.ChannelTopic;
+import org.springframework.data.redis.listener.RedisMessageListenerContainer;
+import org.springframework.data.redis.listener.adapter.MessageListenerAdapter;
+
+@Configuration
+public class RedisPubSubConfig {
+
+    public static final String PAYMENT_UPDATES_CHANNEL = "payment:updates";
+
+    @Bean
+    public ChannelTopic topic() {
+        return new ChannelTopic(PAYMENT_UPDATES_CHANNEL);
+    }
+
+    @Bean
+    public MessageListenerAdapter listenerAdapter(RedisPaymentUpdateListener listener) {
+        // Directs incoming channel messages to the 'receiveMessage' method on our custom listener
+        return new MessageListenerAdapter(listener, "receiveMessage");
+    }
+
+    @Bean
+    public RedisMessageListenerContainer redisContainer(RedisConnectionFactory connectionFactory,
+                                                        MessageListenerAdapter listenerAdapter,
+                                                        ChannelTopic topic) {
+        RedisMessageListenerContainer container = new RedisMessageListenerContainer();
+        container.setConnectionFactory(connectionFactory);
+        container.addMessageListener(listenerAdapter, topic);
+        return container;
+    }
+}
+
+
+package com.example.checkout.dto;
+
+import java.io.Serializable;
+
+public class PaymentUpdateMessage implements Serializable {
+    private String accessCode;
+    private String status;
+    private String message;
+
+    // Constructors
+    public PaymentUpdateMessage() {}
+    
+    public PaymentUpdateMessage(String accessCode, String status, String message) {
+        this.accessCode = accessCode;
+        this.status = status;
+        this.message = message;
+    }
+
+    // Getters and Setters
+    public String getAccessCode() { return accessCode; }
+    public void setAccessCode(String accessCode) { this.accessCode = accessCode; }
+    
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+    
+    public String getMessage() { return message; }
+    public void setMessage(String message) { this.message = message; }
+
+
+
+package com.example.checkout.controller;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/webhooks")
+public class PaymentWebhookController {
+
+    private final CheckoutSseController sseController;
+
+    public PaymentWebhookController(CheckoutSseController sseController) {
+        this.sseController = sseController;
+    }
+
+    @PostMapping("/payment-gateway")
+    public ResponseEntity<Void> handleGatewayWebhook(@RequestBody Map<String, Object> payload) {
+        // 1. Extract payment metadata out of your payload structure
+        // (This exact mapping depends entirely on your specific payment provider)
+        Map<String, Object> data = (Map<String, Object>) payload.get("data");
+        String accessCode = (String) data.get("metadata_reference");
+        String rawStatus = (String) data.get("status"); 
+
+        // 2. Normalize raw status into machine states
+        String normalizedStatus = "PROCESSING";
+        String message = "Payment is processing.";
+        
+        if ("success".equalsIgnoreCase(rawStatus)) {
+            normalizedStatus = "SUCCESS";
+            message = "Transaction completed successfully.";
+        } else if ("failed".equalsIgnoreCase(rawStatus)) {
+            normalizedStatus = "FAILED";
+            message = "Transaction declined or timed out.";
+        }
+
+        // 3. Fire the event directly to the open SSE stream matching the accessCode
+        sseController.sendStatusUpdate(accessCode, normalizedStatus, message);
+
+        // 4. Return an immediate 200 OK acknowledgment to the gateway provider
+        return ResponseEntity.ok().build();
+    }
+}
+
+
+
+package com.example.checkout.controller;
+
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import java.io.IOException;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+@RestController
+@RequestMapping("/api/checkout")
+@CrossOrigin(origins = "*") // Adjust based on your Next.js domain
+public class CheckoutSseController {
+
+    // Store active connections securely using a thread-safe map
+    private final Map<String, SseEmitter> emitters = new ConcurrentHashMap<>();
+
+    @GetMapping(value = "/stream/{accessCode}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter streamPaymentStatus(@PathVariable String accessCode) {
+        // Set a timeout window (e.g., 5 minutes for mobile money completions)
+        SseEmitter emitter = new SseEmitter(300_000L); 
+
+        emitters.put(accessCode, emitter);
+
+        // Send an initial handshake event so the client knows it's connected
+        try {
+            emitter.send(SseEmitter.event()
+                    .name("INIT")
+                    .data("Connection established. Awaiting payment processing..."));
+        } catch (IOException e) {
+            emitters.remove(accessCode);
+        }
+
+        // Clean up connections when they finish, timeout, or error out
+        emitter.onCompletion(() -> emitters.remove(accessCode));
+        emitter.onTimeout(() -> emitters.remove(accessCode));
+        emitter.onError((ex) -> emitters.remove(accessCode));
+
+        return emitter;
+    }
+
+    /**
+     * Business method called by your webhook handler or service layer 
+     * to push status updates down to the frontend.
+     */
+    public void sendStatusUpdate(String accessCode, String status, String message) {
+        SseEmitter emitter = emitters.get(accessCode);
+        if (emitter != null) {
+            try {
+                // Construct a structured payload
+                Map<String, String> payload = Map.of(
+                    "status", status,
+                    "message", message
+                );
+                
+                emitter.send(SseEmitter.event()
+                        .name("PAYMENT_UPDATE")
+                        .data(payload, MediaType.APPLICATION_JSON));
+
+                // If it's a terminal state, gracefully close the connection
+                if ("SUCCESS".equals(status) || "FAILED".equals(status)) {
+                    emitter.complete();
+                }
+            } catch (IOException e) {
+                emitter.completeWithError(e);
+                emitters.remove(accessCode);
+            }
+        }
+    }
+}
+
+
+

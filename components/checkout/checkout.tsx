@@ -20,7 +20,7 @@ import {
 
 export default function Checkout({ accessCode }: { accessCode: string }) {
   const [payment, setPayment] = useState<Payment | null>(null);
-  const [status, setStatus] = useState<PaymentStatus>("IDLE");
+  const [status, setStatus] = useState<PaymentStatus>("INITIALIZED");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -33,16 +33,22 @@ export default function Checkout({ accessCode }: { accessCode: string }) {
     async function loadPayment() {
       try {
         const data = await getPayment(accessCode);
-        if (isMounted) setPayment(data);
+        if (isMounted) {
+          setPayment(data);
+          setStatus(data.status);
+        }
       } catch {
         if (isMounted) {
           setStatus("FAILED");
           setMessage("Unable to load this checkout session.");
+          alert("Cannot load session");
         }
       }
     }
     loadPayment();
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+    };
   }, [accessCode]);
 
   /*
@@ -118,6 +124,7 @@ export default function Checkout({ accessCode }: { accessCode: string }) {
     } catch {
       setStatus("FAILED");
       setMessage("An error occurred during checkout");
+      alert("Error during checkout");
     } finally {
       setIsSubmitting(false);
     }
@@ -139,7 +146,7 @@ export default function Checkout({ accessCode }: { accessCode: string }) {
       <CheckoutHeader payment={payment} />
       <div className="flex flex-1 flex-col justify-center bg-[#fbf8f3] px-4 py-6 sm:px-10">
         {/* STATE 1: IDLE */}
-        {status === "IDLE" && (
+        {status === "INITIALIZED" && (
           <CheckoutForm
             amount={payment.amount}
             currency={payment.currency}

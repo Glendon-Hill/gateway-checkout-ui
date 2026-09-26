@@ -4,10 +4,11 @@ export interface Payment {
   currency: string;
   merchantName: string;
   environment: string;
+  status: PaymentStatus;
 }
 
 export type PaymentStatus =
-  | "IDLE"
+  | "INITIALIZED"
   | "PENDING"
   | "PROCESSING"
   | "SUCCESS"

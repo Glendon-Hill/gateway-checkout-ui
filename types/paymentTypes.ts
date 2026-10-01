@@ -1,3 +1,12 @@
+export type PaymentStatus =
+  | "INITIALIZED"
+  | "PENDING"
+  | "PROCESSING"
+  | "SUCCESS"
+  | "FAILED";
+
+export type SimulationResult = "success" | "failure";
+
 export interface Payment {
   accessCode: string;
   amount: number;
@@ -7,18 +16,11 @@ export interface Payment {
   status: PaymentStatus;
 }
 
-export type PaymentStatus =
-  | "INITIALIZED"
-  | "PENDING"
-  | "PROCESSING"
-  | "SUCCESS"
-  | "FAILED";
-
 export interface InitiatePaymentRequest {
   accessCode: string;
   phoneNumber: string;
   amount: number;
-  simulatedResult?: string;
+  simulatedResult?: SimulationResult;
 }
 
 export interface InitiatePaymentResponse {

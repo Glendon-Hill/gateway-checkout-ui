@@ -1,8 +1,5 @@
-export default function CheckoutShell({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+
+export function CheckoutShell({ children }: { children: React.ReactNode }) {
   return (
     // Rich Dark Coffee bean background (#231f1e)
     <div className="flex min-h-screen flex-col items-center justify-center bg-[#231f1e] px-0 sm:px-4 sm:py-8">
@@ -15,6 +12,5 @@ export default function CheckoutShell({
     </div>
   );
 }
-
 
 // change backgroud picture.

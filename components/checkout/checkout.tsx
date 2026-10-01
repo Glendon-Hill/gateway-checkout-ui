@@ -2,24 +2,26 @@
 
 import { useEffect, useState } from "react";
 
-import CheckoutShell from "./CheckoutShell";
-import CheckoutForm from "./CheckoutForm";
-import CheckoutHeader from "./CheckoutHeader";
-import CheckoutPending from "./CheckoutPending";
-import CheckoutResult from "./CheckoutResult";
 import Spinner from "../spinner/Spinner";
 
 import {
   InitiatePaymentRequest,
   Payment,
   PaymentStatus,
+  SimulationResult,
 } from "@/types/paymentTypes";
 
 import {
+  getInitializedMockPayment,
   getPayment,
-  getPaymentStatus,
   initiatePayment,
 } from "@/api/checkoutApi";
+
+import { CheckoutShell } from "./CheckoutShell";
+import { CheckoutResult } from "./CheckoutResult";
+import { CheckoutPending } from "./CheckoutPending";
+import { CheckoutHeader } from "./CheckoutHeader";
+import { CheckoutForm } from "./CheckoutForm";
 
 export default function Checkout({ accessCode }: { accessCode: string }) {
   const [payment, setPayment] = useState<Payment | null>(null);
@@ -34,7 +36,8 @@ export default function Checkout({ accessCode }: { accessCode: string }) {
   useEffect(() => {
     async function loadPayment() {
       try {
-        const data = await getPayment(accessCode);
+        // const data = await getPayment(accessCode);
+        const data = await getInitializedMockPayment();
 
         setPayment(data);
         setStatus(data.status);
@@ -48,36 +51,58 @@ export default function Checkout({ accessCode }: { accessCode: string }) {
   }, [accessCode]);
 
   /*
-   * Live Polling Routine for Async/Pending Status Checkers
+   * Live Server-Sent Events (SSE) with Auto-Reconnection
    */
   useEffect(() => {
-    // Only start interval if status is actively polling
-    const shouldPoll = status === "PROCESSING" || status === "PENDING";
-    if (!shouldPoll) return;
+    const shouldStream = status === "PROCESSING" || status === "PENDING";
+    if (!shouldStream) return;
 
-    const pollInterval = setInterval(async () => {
-      try {
-        const data = await getPaymentStatus(accessCode);
-        const currentStatus = data.status;
+    let eventSource: EventSource | null = null;
+    let reconnectTimeout: NodeJS.Timeout;
 
-        // Normalized to check against both variations of SUCCESS/SUCCESSFUL
-        if (currentStatus === "SUCCESSFUL" || currentStatus === "SUCCESS") {
-          setStatus("SUCCESS");
-          setMessage("Transaction completed successfully.");
-        } else if (currentStatus === "FAILED") {
-          setStatus("FAILED");
-          setMessage("Transaction declined or timed out.");
-        } else if (currentStatus === "PROCESSING") {
-          setStatus("PROCESSING");
-        } else if (currentStatus === "PENDING") {
-          setStatus("PENDING");
+    function connectToStream() {
+      eventSource = new EventSource(
+        `http://localhost:8000/api/checkout/status/${accessCode}`,
+      );
+
+      // Listen for the payment status changes broadcasted from Redis -> Spring Boot -> Client
+      eventSource.addEventListener("PAYMENT_UPDATE", (event) => {
+        try {
+          const data = JSON.parse(event.data); // Expects { status, message }
+
+          setStatus(data.status);
+          setMessage(data.message);
+
+          // Close stream cleanly on final states
+          if (data.status === "SUCCESS" || data.status === "FAILED") {
+            eventSource?.close();
+          }
+        } catch (error) {
+          console.error("Failed to parse SSE payload", error);
         }
-      } catch (pollError) {
-        console.error("Status check failed", pollError);
-      }
-    }, 4000);
+      });
 
-    return () => clearInterval(pollInterval);
+      // Handle unexpected connection drops (e.g., lock screen, tunnel timeouts)
+      eventSource.onerror = () => {
+        console.warn(
+          "SSE stream disconnected. Attempting to reconnect automatically...",
+        );
+        eventSource?.close();
+
+        // Retry connection every 3 seconds until a final state is caught or page unmounts
+        reconnectTimeout = setTimeout(() => {
+          connectToStream();
+        }, 3000);
+      };
+    }
+
+    connectToStream();
+
+    // Cleanup completely on unmount
+    return () => {
+      if (eventSource) eventSource.close();
+      if (reconnectTimeout) clearTimeout(reconnectTimeout);
+    };
   }, [status, accessCode]);
 
   /*
@@ -85,16 +110,15 @@ export default function Checkout({ accessCode }: { accessCode: string }) {
    */
   async function handlePaymentSubmit(
     formattedPhone: string,
-    code: string,
-    simulationResult?: "success" | "failure" | null,
+    simulationResult?: SimulationResult,
   ) {
     if (!payment) return;
     setIsSubmitting(true);
-    setMessage(""); // Reset previous messages
+    setMessage("");
 
     try {
       const payload: InitiatePaymentRequest = {
-        accessCode: code,
+        accessCode: payment.accessCode,
         amount: payment.amount,
         phoneNumber: formattedPhone,
       };
@@ -147,7 +171,6 @@ export default function Checkout({ accessCode }: { accessCode: string }) {
             amount={payment.amount}
             currency={payment.currency}
             environment={payment.environment}
-            accessCode={payment.accessCode}
             loading={isSubmitting}
             onSubmit={handlePaymentSubmit}
           />

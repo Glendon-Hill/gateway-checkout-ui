@@ -4,7 +4,7 @@ interface CheckoutPendingProps {
   phoneNumber: string;
 }
 
-export default function CheckoutPending({ phoneNumber }: CheckoutPendingProps) {
+export function CheckoutPending({ phoneNumber }: CheckoutPendingProps) {
   return (
     <div className="mx-auto max-w-130 w-full text-center py-8 animate-fadeIn">
       {/* Animated Pulsing Sonar Ring */}

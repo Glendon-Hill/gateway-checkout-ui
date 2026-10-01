@@ -4,11 +4,15 @@ interface CheckoutResultProps {
   success: boolean;
   message: string;
   accessCode: string;
-  callbackUrl?: string | null; // Added: Track external merchant return paths
+  callbackUrl?: string | null;
 }
 
-export default function CheckoutResult({ success, message, accessCode, callbackUrl }: CheckoutResultProps) {
-  
+export function CheckoutResult({
+  success,
+  message,
+  accessCode,
+  callbackUrl,
+}: CheckoutResultProps) {
   function handleReturn() {
     if (callbackUrl) {
       // Direct redirection to the secure merchant domain window
@@ -22,18 +26,40 @@ export default function CheckoutResult({ success, message, accessCode, callbackU
   return (
     <div className="mx-auto max-w-130 w-full text-center py-6 animate-fadeIn">
       {/* Dynamic Status Icon Circle */}
-      <div className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full border shadow-sm ${
-        success 
-          ? "bg-green-50 border-green-200 text-green-600" 
-          : "bg-[#8c3b2b]/5 border-[#8c3b2b]/20 text-[#8c3b2b]"
-      }`}>
+      <div
+        className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full border shadow-sm ${
+          success
+            ? "bg-green-50 border-green-200 text-green-600"
+            : "bg-[#8c3b2b]/5 border-[#8c3b2b]/20 text-[#8c3b2b]"
+        }`}
+      >
         {success ? (
-          <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+          <svg
+            className="h-8 w-8"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth="2.5"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M5 13l4 4L19 7"
+            />
           </svg>
         ) : (
-          <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+          <svg
+            className="h-8 w-8"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth="2.5"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M6 18L18 6M6 6l12 12"
+            />
           </svg>
         )}
       </div>
@@ -41,7 +67,7 @@ export default function CheckoutResult({ success, message, accessCode, callbackU
       <h2 className="mt-5 text-xl font-bold text-[#2d221a]">
         {success ? "Payment Successful" : "Payment Failed"}
       </h2>
-      
+
       <p className="mt-2 text-sm text-gray-500 max-w-sm mx-auto leading-relaxed">
         {message}
       </p>
@@ -50,11 +76,15 @@ export default function CheckoutResult({ success, message, accessCode, callbackU
       <div className="mt-6 rounded-lg bg-white border border-[#f3ede2] p-4 text-left shadow-sm max-w-xs mx-auto text-xs">
         <div className="flex justify-between py-1 border-b border-gray-50">
           <span className="text-gray-400 font-medium">Session Code</span>
-          <span className="font-mono text-gray-700 font-bold uppercase">{accessCode}</span>
+          <span className="font-mono text-gray-700 font-bold uppercase">
+            {accessCode}
+          </span>
         </div>
         <div className="flex justify-between py-1 pt-2">
           <span className="text-gray-400 font-medium">Status Flag</span>
-          <span className={`font-semibold ${success ? "text-green-600" : "text-[#8c3b2b]"}`}>
+          <span
+            className={`font-semibold ${success ? "text-green-600" : "text-[#8c3b2b]"}`}
+          >
             {success ? "COMPLETED" : "TERMINATED"}
           </span>
         </div>

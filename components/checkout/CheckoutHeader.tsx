@@ -4,7 +4,7 @@ interface Props {
   payment: Payment;
 }
 
-export default function CheckoutHeader({ payment }: Props) {
+export function CheckoutHeader({ payment }: Props) {
   const amount = new Intl.NumberFormat("en-NG").format(payment.amount);
 
   return (

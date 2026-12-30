@@ -35,8 +35,8 @@ export function CheckoutPending({ phoneNumber }: CheckoutPendingProps) {
               1
             </span>
             <p className="leading-5">
-              Unlock your phone screen to view the network push notification
-              overlay.
+              Unlock your phone screen to view the network USSD prompt and
+              follow the instructions to approve the payment.
             </p>
           </li>
           <li className="flex gap-3">
@@ -44,8 +44,7 @@ export function CheckoutPending({ phoneNumber }: CheckoutPendingProps) {
               2
             </span>
             <p className="leading-5">
-              Input your secure authorization wallet/bank transaction pin code
-              confirmation.
+              Choose APPROVE on the USSD prompt to authorize the payment.
             </p>
           </li>
           <li className="flex gap-3">

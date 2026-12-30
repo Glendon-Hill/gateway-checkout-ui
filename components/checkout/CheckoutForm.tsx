@@ -62,7 +62,7 @@ export function CheckoutForm({
               id="phone"
               type="tel"
               inputMode="numeric"
-              maxLength={10} // Prevents typing beyond the required 10 digits
+              maxLength={10}
               value={phoneNumber}
               onChange={(e) =>
                 setPhoneNumber(e.target.value.replace(/\D/g, "").slice(0, 10))
@@ -117,8 +117,8 @@ export function CheckoutForm({
                   Approve on your phone
                 </p>
                 <p className="text-[11px] leading-4 text-gray-500">
-                  You&apos;ll receive a USSD confirmation request after
-                  continuing
+                  You&apos;ll receive a USSD confirmation request on your phone.
+                  Approve the transaction to complete your payment.
                 </p>
               </div>
             </div>

@@ -11,11 +11,7 @@ import {
   SimulationResult,
 } from "@/types/paymentTypes";
 
-import {
-  getInitializedMockPayment,
-  getPayment,
-  initiatePayment,
-} from "@/api/checkoutApi";
+import { getPayment } from "@/api/checkoutApi";
 
 import { CheckoutShell } from "./CheckoutShell";
 import { CheckoutResult } from "./CheckoutResult";
@@ -26,7 +22,7 @@ import { CheckoutForm } from "./CheckoutForm";
 export default function Checkout({ accessCode }: { accessCode: string }) {
   const [payment, setPayment] = useState<Payment | null>(null);
   const [status, setStatus] = useState<PaymentStatus>("INITIALIZED");
-  const [phoneNumber, setPhoneNumber] = useState("");
+  const [phoneNumber] = useState("");
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -36,8 +32,7 @@ export default function Checkout({ accessCode }: { accessCode: string }) {
   useEffect(() => {
     async function loadPayment() {
       try {
-        // const data = await getPayment(accessCode);
-        const data = await getInitializedMockPayment();
+        const data = await getPayment();
 
         setPayment(data);
         setStatus(data.status);
@@ -127,20 +122,18 @@ export default function Checkout({ accessCode }: { accessCode: string }) {
         payload.simulatedResult = simulationResult;
       }
 
-      const data = await initiatePayment(payload);
-      setMessage(data.message);
-      setPhoneNumber(formattedPhone);
+      // STEP 1: Initiate transaction
+      setStatus("PROCESSING");
+      setMessage("Initializing your payment...");
+      await new Promise((resolve) => setTimeout(resolve, 5000));
 
-      // Explicitly mapping backend response states to frontend machine states
-      if (data.status === "SUCCESS") {
-        setStatus("SUCCESS");
-      } else if (data.status === "FAILED") {
-        setStatus("FAILED");
-      } else if (data.status === "PENDING") {
-        setStatus("PENDING");
-      } else {
-        setStatus("PROCESSING");
-      }
+      // STEP 2: Simulate waiting for payment authorization
+      setStatus("PENDING");
+      setMessage("Please authorize the payment on your phone.");
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+
+      // STEP 3: Simulate final transaction outcome
+      setStatus(simulationResult === "success" ? "SUCCESS" : "FAILED");
     } catch {
       setStatus("FAILED");
       setMessage("An error occurred during checkout");

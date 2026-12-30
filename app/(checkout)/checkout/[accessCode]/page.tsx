@@ -11,3 +11,8 @@ export default async function CheckoutPage({ params }: CheckoutPageProps) {
 
   return <Checkout accessCode={accessCode} />;
 }
+
+
+
+
+

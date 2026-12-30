@@ -8,7 +8,7 @@ import "../styles/global.css";
 const geistSans = localFont({
   src: "../public/fonts/Geist-VariableFont_wght.ttf",
   variable: "--font-sans",
-  weight: "100 900", // Variable weight bounds
+  weight: "100 900", 
 });
 
 const geistMono = localFont({
@@ -19,7 +19,7 @@ const geistMono = localFont({
 
 export const metadata = {
   title: "Gateway Checkout",
-  description: "Role-Based Access Management Control Canvas",
+  description: "Checkout page for Gateway",
 };
 
 export default function RootLayout({
